@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,9 +7,98 @@
   <meta name="theme-color" content="#101827">
   <title>YouTube AI Studio</title>
   <link rel="stylesheet" href="style.css">
+
+  <style>
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      box-sizing: border-box;
+      background: linear-gradient(135deg, #101827, #263750);
+      font-family: Arial, sans-serif;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      padding: 35px 25px;
+      box-sizing: border-box;
+      border-radius: 18px;
+      background: white;
+      color: #172033;
+      text-align: center;
+      box-shadow: 0 15px 45px #0005;
+    }
+    .login-logo {
+      font-size: 42px;
+      margin-bottom: 12px;
+    }
+    .login-card h1 {
+      font-size: 25px;
+      margin: 10px 0;
+    }
+    .login-card p {
+      color: #64748b;
+      margin-bottom: 25px;
+    }
+    .login-card input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 16px;
+      margin-bottom: 15px;
+    }
+    .login-card button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 9px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #loginMessage {
+      margin-top: 15px;
+      color: #dc2626;
+      font-size: 14px;
+    }
+  </style>
 </head>
+
 <body>
-  <div class="app-shell">
+
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-logo">▶</div>
+      <h1>YouTube AI Studio</h1>
+      <p>Entre com sua senha para acessar seu estúdio.</p>
+
+      <form id="loginForm">
+        <input
+          type="password"
+          id="loginPassword"
+          placeholder="Digite sua senha"
+          autocomplete="current-password"
+          required
+        >
+        <button type="submit" id="loginButton">
+          Entrar no sistema
+        </button>
+      </form>
+
+      <div id="loginMessage"></div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell" style="display:none;">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
         <div class="brand-mark">▶</div>
@@ -19,7 +109,7 @@
       <nav class="nav-menu" aria-label="Menu principal">
         <button class="nav-link active" data-page="dashboard"><span>▦</span> Painel principal</button>
         <button class="nav-link" data-page="projects"><span>▤</span> Meus projetos</button>
-        <button class="nav-link" data-page="agents"><span>✳</span> Agentes de IA <em>15</em></button>
+        <button class="nav-link" data-page="agents"><span>✳</span> Agentes de IA <em>16</em></button>
         <button class="nav-link" data-page="scripts"><span>▧</span> Roteiros</button>
         <button class="nav-link" data-page="media"><span>▣</span> Imagens e narração</button>
       </nav>
@@ -86,7 +176,7 @@
           </article>
           <article class="stat-card">
             <div class="stat-top"><span>Equipe de IA</span><span class="stat-icon orange">✳</span></div>
-            <strong>15</strong><small>Agentes planejados</small>
+            <strong>16</strong><small>Agentes planejados</small>
           </article>
         </div>
 
@@ -105,13 +195,14 @@
               <div class="workflow-item"><span class="workflow-number">02</span><div><strong>Roteiro e narração</strong><small>Texto e voz do vídeo</small></div><span class="step-state">Planejado</span></div>
               <div class="workflow-item"><span class="workflow-number">03</span><div><strong>Imagens e cenas</strong><small>Criação do material visual</small></div><span class="step-state">Planejado</span></div>
               <div class="workflow-item"><span class="workflow-number">04</span><div><strong>Edição e finalização</strong><small>Montagem do vídeo longo</small></div><span class="step-state">Planejado</span></div>
+              <div class="workflow-item"><span class="workflow-number">05</span><div><strong>Aprovação e divulgação</strong><small>Divulgação após sua aprovação</small></div><span class="step-state">Planejado</span></div>
             </div>
             <div class="duration-box"><span>⏱</span><div><strong>Duração padrão</strong><small>15 a 20 minutos por vídeo</small></div></div>
           </section>
         </div>
 
         <section class="agents-strip">
-          <div><div class="agents-title"><span class="agents-spark">✳</span><div><h2>Sua equipe de agentes</h2><p>15 especialistas planejados para trabalhar em conjunto.</p></div></div></div>
+          <div><div class="agents-title"><span class="agents-spark">✳</span><div><h2>Sua equipe de agentes</h2><p>16 especialistas planejados para trabalhar em conjunto.</p></div></div></div>
           <button class="secondary-button" id="agentsButton">Conhecer a equipe →</button>
         </section>
         <footer> YouTube AI Studio <span>•</span> Painel inicial do projeto</footer>
