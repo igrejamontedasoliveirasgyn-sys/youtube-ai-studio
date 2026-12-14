@@ -17,7 +17,7 @@ app.use(cors({
 
 app.use(express.json({ limit: "2mb" }));
 
-// Página de verificação do servidor
+// Verificação do servidor
 app.get("/", (req, res) => {
   res.json({
     status: "online",
@@ -47,7 +47,7 @@ function criarToken() {
   return `${payload}.${assinatura}`;
 }
 
-// Validar token de sessão
+// Validar token
 function validarToken(token) {
   try {
     if (!process.env.SESSION_SECRET) return false;
@@ -89,7 +89,7 @@ function validarToken(token) {
   }
 }
 
-// Rota de entrada com senha
+// Login
 app.post("/api/login", (req, res) => {
   const senhaConfigurada = process.env.APP_PASSWORD;
   const segredoConfigurado = process.env.SESSION_SECRET;
@@ -102,15 +102,16 @@ app.post("/api/login", (req, res) => {
 
   const ip = req.ip;
   const agora = Date.now();
+
   const bloqueio = tentativasLogin.get(ip);
 
-  if (bloqueio && bloqueio.ate > agora) {
-    return res.status(429).json({
-      erro: "Muitas tentativas. Aguarde 15 minutos."
-    });
-  }
+  if (bloqueio && bloqueio.bloqueadoAte) {
+    if (bloqueio.bloqueadoAte > agora) {
+      return res.status(429).json({
+        erro: "Muitas tentativas. Aguarde 15 minutos."
+      });
+    }
 
-  if (bloqueio && bloqueio.ate <= agora) {
     tentativasLogin.delete(ip);
   }
 
@@ -127,18 +128,21 @@ app.post("/api/login", (req, res) => {
 
   const senhaCorreta =
     senhaEsperada.length === senhaInformada.length &&
-    crypto.timingSafeEqual(senhaEsperada, senhaInformada);
+    crypto.timingSafeEqual(
+      senhaEsperada,
+      senhaInformada
+    );
 
   if (!senhaCorreta) {
     const atual = tentativasLogin.get(ip) || {
       quantidade: 0,
-      ate: agora + TEMPO_BLOQUEIO
+      bloqueadoAte: null
     };
 
     atual.quantidade++;
 
     if (atual.quantidade >= LIMITE_TENTATIVAS) {
-      atual.ate = agora + TEMPO_BLOQUEIO;
+      atual.bloqueadoAte = agora + TEMPO_BLOQUEIO;
     }
 
     tentativasLogin.set(ip, atual);
@@ -156,7 +160,7 @@ app.post("/api/login", (req, res) => {
   });
 });
 
-// Proteção das rotas que usam inteligência artificial
+// Proteção das rotas de inteligência artificial
 function exigirAutenticacao(req, res, next) {
   const autorizacao = req.headers.authorization || "";
 
