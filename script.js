@@ -1,13 +1,13 @@
 
 // ========================================
 // YOUTUBE AI STUDIO
-// AUTENTICAÇÃO, PROJETOS E 16 AGENTES
+// AUTENTICACAO, PROJETOS E 16 AGENTES
 // ========================================
 
 const API_URL = "https://youtube-ai-studio-p7lr.onrender.com";
 
 // ========================================
-// ELEMENTOS PRINCIPAIS
+// AUTENTICACAO
 // ========================================
 
 const loginScreen = document.getElementById("loginScreen");
@@ -16,10 +16,6 @@ const loginPassword = document.getElementById("loginPassword");
 const loginButton = document.getElementById("loginButton");
 const loginMessage = document.getElementById("loginMessage");
 const appShell = document.getElementById("appShell");
-
-// ========================================
-// AUTENTICAÇÃO
-// ========================================
 
 function abrirPainel() {
   loginScreen.style.display = "none";
@@ -32,9 +28,7 @@ function mostrarLogin() {
   loginScreen.style.display = "flex";
 }
 
-const tokenSalvo = sessionStorage.getItem("youtubeAIToken");
-
-if (tokenSalvo) {
+if (sessionStorage.getItem("youtubeAIToken")) {
   abrirPainel();
 } else {
   mostrarLogin();
@@ -43,7 +37,7 @@ if (tokenSalvo) {
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const senha = loginPassword.value;
+  const senha = loginPassword.value.trim();
 
   if (!senha) {
     loginMessage.textContent = "Digite sua senha.";
@@ -57,9 +51,7 @@ loginForm.addEventListener("submit", async (event) => {
   try {
     const resposta = await fetch(`${API_URL}/api/login`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ senha })
     });
 
@@ -74,14 +66,13 @@ loginForm.addEventListener("submit", async (event) => {
     }
 
     sessionStorage.setItem("youtubeAIToken", dados.token);
-
     loginPassword.value = "";
     abrirPainel();
 
   } catch (erro) {
     loginMessage.textContent =
       erro.message === "Failed to fetch"
-        ? "Não foi possível conectar ao servidor. Tente novamente."
+        ? "Não foi possível conectar ao servidor."
         : erro.message;
 
   } finally {
@@ -101,10 +92,8 @@ const themeText = document.getElementById("themeText");
 
 function applyTheme(theme) {
   root.classList.toggle("light", theme === "light");
-
   themeIcon.textContent = theme === "light" ? "☀" : "☾";
   themeText.textContent = theme === "light" ? "Modo claro" : "Modo escuro";
-
   localStorage.setItem("youtubeAITheme", theme);
 }
 
@@ -126,17 +115,12 @@ const toast = document.getElementById("toast");
 let projects = [];
 
 try {
-  projects = JSON.parse(
-    localStorage.getItem("youtubeAIProjects") || "[]"
-  );
-
+  projects = JSON.parse(localStorage.getItem("youtubeAIProjects") || "[]");
   if (!Array.isArray(projects)) projects = [];
 } catch {
   projects = [];
 }
 
-// Adiciona identificadores aos projetos antigos,
-// sem apagar os dados que já estavam salvos.
 let houveMigracao = false;
 
 projects.forEach(project => {
@@ -145,9 +129,8 @@ projects.forEach(project => {
     houveMigracao = true;
   }
 
-  if (!project.planning) {
-    project.planning = null;
-  }
+  if (!project.planning) project.planning = null;
+  if (project.videoApproved === undefined) project.videoApproved = false;
 });
 
 if (houveMigracao) {
@@ -162,9 +145,9 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.remove("hidden");
 
-  window.clearTimeout(showToast.timer);
+  clearTimeout(showToast.timer);
 
-  showToast.timer = window.setTimeout(() => {
+  showToast.timer = setTimeout(() => {
     toast.classList.add("hidden");
   }, 2800);
 }
@@ -180,18 +163,12 @@ function closeModal() {
 
 ["newProjectButton", "emptyNewProject"].forEach(id => {
   const button = document.getElementById(id);
-
-  if (button) {
-    button.addEventListener("click", openModal);
-  }
+  if (button) button.addEventListener("click", openModal);
 });
 
 ["modalClose", "cancelModal"].forEach(id => {
   const button = document.getElementById(id);
-
-  if (button) {
-    button.addEventListener("click", closeModal);
-  }
+  if (button) button.addEventListener("click", closeModal);
 });
 
 modal.addEventListener("click", event => {
@@ -203,21 +180,21 @@ document.addEventListener("keydown", event => {
 });
 
 // ========================================
-// SEGURANÇA DE TEXTO HTML
+// PROTECAO DE TEXTO
 // ========================================
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  }[ch]));
+  }[character]));
 }
 
 // ========================================
-// EXIBIR PROJETOS
+// LISTA DE PROJETOS
 // ========================================
 
 function renderProjects() {
@@ -270,9 +247,10 @@ form.addEventListener("submit", event => {
   if (!project.name || !project.topic) return;
 
   projects.unshift(project);
-
   salvarProjetos();
   renderProjects();
+
+  selectedProjectId = project.id;
 
   form.reset();
   closeModal();
@@ -281,14 +259,14 @@ form.addEventListener("submit", event => {
 });
 
 // ========================================
-// 16 AGENTES DO YOUTUBE AI STUDIO
+// 16 AGENTES
 // ========================================
 
 const agents = [
   {
     name: "Planejador de Conteúdo",
-    role: "Define a ideia, o público e o objetivo do vídeo.",
-    task: "Organizar o planejamento inicial do projeto."
+    role: "Escolhe o tema e cria o planejamento do vídeo.",
+    task: "Analisar o nicho, escolher um tema e planejar o conteúdo."
   },
   {
     name: "Pesquisador",
@@ -303,7 +281,7 @@ const agents = [
   {
     name: "Roteirista",
     role: "Escreve o roteiro completo do vídeo.",
-    task: "Preparar um roteiro para um vídeo de 15 a 20 minutos."
+    task: "Preparar um roteiro de 15 a 20 minutos."
   },
   {
     name: "Revisor de Roteiro",
@@ -313,7 +291,7 @@ const agents = [
   {
     name: "Diretor de Narração",
     role: "Define como a narração deverá ser apresentada.",
-    task: "Preparar as orientações de voz, ritmo e interpretação."
+    task: "Preparar orientações de voz, ritmo e interpretação."
   },
   {
     name: "Produtor de Narração",
@@ -327,8 +305,8 @@ const agents = [
   },
   {
     name: "Criador de Imagens",
-    role: "Prepara as imagens necessárias para o vídeo.",
-    task: "Criar as instruções visuais para cada imagem."
+    role: "Prepara as imagens necessárias.",
+    task: "Criar instruções visuais para cada imagem."
   },
   {
     name: "Planejador de Cenas",
@@ -338,7 +316,7 @@ const agents = [
   {
     name: "Produtor de Vídeo",
     role: "Organiza os materiais para a produção.",
-    task: "Preparar a composição do vídeo com os materiais disponíveis."
+    task: "Preparar a composição do vídeo."
   },
   {
     name: "Editor de Vídeo",
@@ -357,13 +335,13 @@ const agents = [
   },
   {
     name: "Finalizador de Vídeo",
-    role: "Prepara a versão final para revisão do usuário.",
+    role: "Prepara a versão final para revisão.",
     task: "Organizar a entrega do vídeo para aprovação."
   },
   {
     name: "Divulgação no YouTube",
-    role: "Prepara a divulgação depois da aprovação do vídeo.",
-    task: "Preparar título, descrição, palavras-chave, hashtags e comentário fixado."
+    role: "Prepara a divulgação depois da aprovação.",
+    task: "Preparar título, descrição, palavras-chave e hashtags."
   }
 ];
 
@@ -388,12 +366,219 @@ function getProjectOptions() {
 }
 
 // ========================================
-// ÁREA DOS AGENTES
+// AGENTE 1 - PLANEJADOR DE CONTEUDO
+// ========================================
+
+function renderPlanningAgent(project) {
+  if (!project) {
+    return `
+      <div class="agent-placeholder">
+        <h3>Crie um projeto primeiro</h3>
+        <p>Depois informe o nicho que deseja trabalhar.</p>
+        <button type="button" class="primary-button" id="agentCreateProject">
+          Criar projeto
+        </button>
+      </div>
+    `;
+  }
+
+  const planning = project.planning || {};
+
+  return `
+    <div class="agent-form">
+      <h3>Planejamento inteligente do canal</h3>
+
+      <p>
+        Informe apenas o nicho do canal. O agente será responsável
+        por escolher um tema e desenvolver o planejamento completo
+        quando a inteligência artificial estiver conectada.
+      </p>
+
+      <form id="planningForm">
+        <div>
+          <label for="planningNiche">Qual é o nicho do canal?</label>
+          <input
+            id="planningNiche"
+            value="${escapeHTML(planning.niche || project.topic || "")}"
+            placeholder="Ex.: UNIVERSO"
+            required
+          >
+        </div>
+
+        <div class="agent-actions">
+          <button type="submit" class="primary-button">
+            Salvar nicho
+          </button>
+        </div>
+      </form>
+
+      <div class="agent-placeholder">
+        <h3>O que este agente deverá fazer</h3>
+        <p>1. Analisar o nicho informado.</p>
+        <p>2. Escolher um tema interessante para o vídeo.</p>
+        <p>3. Definir o público-alvo.</p>
+        <p>4. Estabelecer o objetivo do conteúdo.</p>
+        <p>5. Escolher a abordagem e o estilo.</p>
+        <p>6. Definir a duração entre 15 e 20 minutos.</p>
+        <p>7. Preparar o planejamento completo para sua aprovação.</p>
+      </div>
+
+      ${planning.niche ? `
+        <p class="agent-form-note">
+          Nicho salvo: ${escapeHTML(planning.niche)}
+        </p>
+      ` : ""}
+
+      <p class="agent-form-note">
+        A escolha automática do tema e a geração do planejamento
+        serão ativadas na etapa de conexão com a IA.
+      </p>
+    </div>
+  `;
+}
+
+function savePlanning(event) {
+  event.preventDefault();
+
+  const project = getSelectedProject();
+
+  if (!project) {
+    showToast("Selecione ou crie um projeto primeiro.");
+    return;
+  }
+
+  const niche = document.getElementById("planningNiche").value.trim();
+
+  if (!niche) {
+    showToast("Informe o nicho do canal.");
+    return;
+  }
+
+  project.topic = niche;
+
+  project.planning = {
+    ...(project.planning || {}),
+    niche,
+    status: "Aguardando inteligência artificial",
+    savedAt: new Date().toLocaleString("pt-BR")
+  };
+
+  salvarProjetos();
+  renderProjects();
+  renderAgents();
+
+  showToast("Nicho salvo! A geração automática será ativada com a IA.");
+}
+
+// ========================================
+// AGENTE 2 - PESQUISADOR
+// ========================================
+
+function renderResearchAgent(project) {
+  if (!project || !project.planning || !project.planning.niche) {
+    return `
+      <div class="agent-placeholder">
+        <h3>Aguardando o Agente 1</h3>
+        <p>O pesquisador receberá o planejamento depois que o Agente 1 concluir sua tarefa.</p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="agent-form">
+      <h3>Informação recebida do Agente 1</h3>
+      <div class="agent-placeholder">
+        <p><strong>Nicho:</strong> ${escapeHTML(project.planning.niche)}</p>
+        <p><strong>Projeto:</strong> ${escapeHTML(project.name)}</p>
+        <p>O Agente 2 aguardará o tema escolhido e o planejamento completo.</p>
+      </div>
+      <p class="agent-form-note">
+        A pesquisa automática será ativada depois da conexão com a IA
+        e da conclusão do planejamento pelo Agente 1.
+      </p>
+    </div>
+  `;
+}
+
+// ========================================
+// AGENTES 3 A 15
+// ========================================
+
+function renderPendingAgent(project, index) {
+  const agent = agents[index];
+
+  if (!project) {
+    return `
+      <div class="agent-placeholder">
+        <h3>Nenhum projeto selecionado</h3>
+        <p>Crie um projeto para utilizar esta área.</p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="agent-form">
+      <h3>Área de trabalho</h3>
+      <p>${escapeHTML(agent.task)}</p>
+
+      <div class="agent-placeholder">
+        <p><strong>Projeto:</strong> ${escapeHTML(project.name)}</p>
+        <p><strong>Nicho:</strong> ${escapeHTML(project.planning?.niche || project.topic)}</p>
+        <p>Este agente receberá automaticamente o resultado da etapa anterior.</p>
+      </div>
+
+      <p class="agent-form-note">
+        A execução automática será ativada na etapa de integração com a IA.
+      </p>
+    </div>
+  `;
+}
+
+// ========================================
+// AGENTE 16 - DIVULGACAO
+// ========================================
+
+function renderPromotionAgent(project) {
+  if (!project) {
+    return `
+      <div class="agent-placeholder">
+        <h3>Nenhum projeto selecionado</h3>
+        <p>Selecione um projeto.</p>
+      </div>
+    `;
+  }
+
+  if (!project.videoApproved) {
+    return `
+      <div class="agent-placeholder">
+        <h3>Agente bloqueado</h3>
+        <p>Este agente só será liberado depois que você assistir e aprovar o vídeo final.</p>
+        <p><strong>Projeto:</strong> ${escapeHTML(project.name)}</p>
+        <p>Nenhuma publicação será feita sem sua autorização.</p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="agent-form">
+      <h3>Preparação da divulgação</h3>
+      <p>O vídeo foi aprovado. Esta área será usada para preparar os materiais de publicação.</p>
+      <div class="agent-placeholder">
+        <p>Título, descrição, palavras-chave, hashtags e comentário fixado.</p>
+      </div>
+      <p class="agent-form-note">
+        A publicação nunca será feita automaticamente.
+      </p>
+    </div>
+  `;
+}
+
+// ========================================
+// EXIBIR OS AGENTES
 // ========================================
 
 function renderAgents() {
   const container = document.getElementById("secondaryContent");
-
   if (!container) return;
 
   const project = getSelectedProject();
@@ -412,7 +597,7 @@ function renderAgents() {
     </button>
   `).join("");
 
-  let detailContent = "";
+  let detailContent;
 
   if (selectedAgent === 0) {
     detailContent = renderPlanningAgent(project);
@@ -429,7 +614,7 @@ function renderAgents() {
       <div class="agents-intro">
         <p>Equipe de produção</p>
         <h2>Seus 16 agentes de IA</h2>
-        <span>Uma equipe organizada para conduzir cada etapa da produção do vídeo.</span>
+        <span>Uma equipe organizada para produzir seus vídeos.</span>
       </div>
 
       <div class="agent-project-bar">
@@ -453,7 +638,6 @@ function renderAgents() {
             <h2>${escapeHTML(agent.name)}</h2>
             <p>${escapeHTML(agent.role)}</p>
           </div>
-
           ${detailContent}
         </div>
       </div>
@@ -467,10 +651,8 @@ function renderAgents() {
     });
   });
 
-  const projectSelect = document.getElementById("agentProjectSelect");
-
-  projectSelect.addEventListener("change", () => {
-    selectedProjectId = projectSelect.value;
+  document.getElementById("agentProjectSelect").addEventListener("change", event => {
+    selectedProjectId = event.target.value;
     renderAgents();
   });
 
@@ -488,280 +670,16 @@ function renderAgents() {
 }
 
 // ========================================
-// AGENTE 1 - PLANEJADOR DE CONTEÚDO
-// ========================================
-
-function renderPlanningAgent(project) {
-  if (!project) {
-    return `
-      <div class="agent-placeholder">
-        <h3>Primeiro, crie um projeto</h3>
-        <p>O planejamento será salvo dentro do projeto escolhido.</p>
-        <button type="button" class="primary-button" id="agentCreateProject">
-          Criar projeto
-        </button>
-      </div>
-    `;
-  }
-
-  const planning = project.planning || {};
-
-  return `
-    <div class="agent-form">
-      <h3>Planejamento do vídeo</h3>
-      <p>Preencha as informações iniciais para orientar os próximos agentes.</p>
-
-      <form id="planningForm">
-        <div class="agent-form-grid">
-          <div>
-            <label for="planningTopic">Tema principal</label>
-            <input id="planningTopic" value="${escapeHTML(planning.topic || project.topic || "")}" required>
-          </div>
-
-          <div>
-            <label for="planningAudience">Público-alvo</label>
-            <input id="planningAudience" value="${escapeHTML(planning.audience || "")}" placeholder="Ex.: adultos interessados no tema">
-          </div>
-
-          <div>
-            <label for="planningObjective">Objetivo do vídeo</label>
-            <input id="planningObjective" value="${escapeHTML(planning.objective || "")}" placeholder="O que o vídeo deve transmitir?">
-          </div>
-
-          <div>
-            <label for="planningApproach">Abordagem do conteúdo</label>
-            <input id="planningApproach" value="${escapeHTML(planning.approach || "")}" placeholder="Ex.: documental, educativo, histórico">
-          </div>
-
-          <div>
-            <label for="planningDuration">Duração desejada</label>
-            <select id="planningDuration">
-              <option value="15 a 20 minutos" ${planning.duration === "15 a 20 minutos" || !planning.duration ? "selected" : ""}>15 a 20 minutos</option>
-              <option value="20 a 25 minutos" ${planning.duration === "20 a 25 minutos" ? "selected" : ""}>20 a 25 minutos</option>
-              <option value="25 a 30 minutos" ${planning.duration === "25 a 30 minutos" ? "selected" : ""}>25 a 30 minutos</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="planningTone">Tom do vídeo</label>
-            <select id="planningTone">
-              <option value="Sério e documental" ${planning.tone === "Sério e documental" || !planning.tone ? "selected" : ""}>Sério e documental</option>
-              <option value="Educativo" ${planning.tone === "Educativo" ? "selected" : ""}>Educativo</option>
-              <option value="Inspirador" ${planning.tone === "Inspirador" ? "selected" : ""}>Inspirador</option>
-              <option value="Narrativo e envolvente" ${planning.tone === "Narrativo e envolvente" ? "selected" : ""}>Narrativo e envolvente</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label for="planningInstructions">Orientações adicionais</label>
-          <textarea id="planningInstructions" rows="4" placeholder="Escreva detalhes importantes para a produção...">${escapeHTML(planning.instructions || "")}</textarea>
-        </div>
-
-        <div class="agent-actions">
-          <button type="submit" class="primary-button">Salvar planejamento</button>
-        </div>
-      </form>
-
-      ${planning.savedAt ? `
-        <p class="agent-form-note">Último planejamento salvo: ${escapeHTML(planning.savedAt)}</p>
-      ` : ""}
-    </div>
-  `;
-}
-
-function savePlanning(event) {
-  event.preventDefault();
-
-  const project = getSelectedProject();
-
-  if (!project) {
-    showToast("Selecione ou crie um projeto primeiro.");
-    return;
-  }
-
-  project.planning = {
-    topic: document.getElementById("planningTopic").value.trim(),
-    audience: document.getElementById("planningAudience").value.trim(),
-    objective: document.getElementById("planningObjective").value.trim(),
-    approach: document.getElementById("planningApproach").value.trim(),
-    duration: document.getElementById("planningDuration").value,
-    tone: document.getElementById("planningTone").value,
-    instructions: document.getElementById("planningInstructions").value.trim(),
-    savedAt: new Date().toLocaleString("pt-BR")
-  };
-
-  project.topic = project.planning.topic;
-
-  salvarProjetos();
-  renderProjects();
-  renderAgents();
-
-  showToast("Planejamento salvo no projeto!");
-}
-
-// ========================================
-// AGENTE 2 - PESQUISADOR
-// ========================================
-
-function renderResearchAgent(project) {
-  if (!project) {
-    return `
-      <div class="agent-placeholder">
-        <h3>Nenhum projeto selecionado</h3>
-        <p>Crie um projeto para iniciar a sequência de produção.</p>
-      </div>
-    `;
-  }
-
-  if (!project.planning) {
-    return `
-      <div class="agent-placeholder">
-        <h3>Aguardando o Agente 1</h3>
-        <p>O pesquisador receberá o tema e as orientações depois que o planejamento inicial for salvo.</p>
-        <p><strong>Projeto:</strong> ${escapeHTML(project.name)}</p>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="agent-form">
-      <h3>Informações recebidas do Agente 1</h3>
-      <p>Este é o contexto que será encaminhado para a pesquisa.</p>
-
-      <div class="agent-placeholder">
-        <p><strong>Tema:</strong> ${escapeHTML(project.planning.topic)}</p>
-        <p><strong>Público-alvo:</strong> ${escapeHTML(project.planning.audience || "Não informado")}</p>
-        <p><strong>Objetivo:</strong> ${escapeHTML(project.planning.objective || "Não informado")}</p>
-        <p><strong>Abordagem:</strong> ${escapeHTML(project.planning.approach || "Não informada")}</p>
-        <p><strong>Duração:</strong> ${escapeHTML(project.planning.duration)}</p>
-        <p><strong>Tom:</strong> ${escapeHTML(project.planning.tone)}</p>
-        <p><strong>Orientações:</strong> ${escapeHTML(project.planning.instructions || "Nenhuma orientação adicional.")}</p>
-      </div>
-
-      <p class="agent-form-note">
-        A pesquisa automática e a consulta de fontes serão conectadas na etapa de integração com a IA.
-      </p>
-    </div>
-  `;
-}
-
-// ========================================
-// AGENTES 3 A 15 - ÁREAS DE TRABALHO
-// ========================================
-
-function renderPendingAgent(project, index) {
-  const agent = agents[index];
-
-  if (!project) {
-    return `
-      <div class="agent-placeholder">
-        <h3>Nenhum projeto selecionado</h3>
-        <p>Crie um projeto para utilizar esta área de trabalho.</p>
-      </div>
-    `;
-  }
-
-  const planningStatus = project.planning
-    ? "O planejamento inicial já está salvo."
-    : "O planejamento inicial ainda precisa ser preenchido pelo Agente 1.";
-
-  return `
-    <div class="agent-form">
-      <h3>Área de trabalho</h3>
-      <p>${escapeHTML(agent.task)}</p>
-
-      <div class="agent-placeholder">
-        <p><strong>Projeto:</strong> ${escapeHTML(project.name)}</p>
-        <p><strong>Tema:</strong> ${escapeHTML(project.topic)}</p>
-        <p>${escapeHTML(planningStatus)}</p>
-      </div>
-
-      <p class="agent-form-note">
-        Esta etapa será ativada quando a conexão entre os agentes e os serviços de IA for implementada.
-        As informações do projeto serão encaminhadas automaticamente, sem precisar digitá-las novamente.
-      </p>
-    </div>
-  `;
-}
-
-// ========================================
-// AGENTE 16 - DIVULGAÇÃO NO YOUTUBE
-// ========================================
-
-function renderPromotionAgent(project) {
-  if (!project) {
-    return `
-      <div class="agent-placeholder">
-        <h3>Nenhum projeto selecionado</h3>
-        <p>Selecione um projeto para consultar sua situação.</p>
-      </div>
-    `;
-  }
-
-  if (!project.videoApproved) {
-    return `
-      <div class="agent-placeholder">
-        <h3>Etapa bloqueada até a aprovação do vídeo</h3>
-        <p>Este agente só será liberado depois que você assistir e aprovar o vídeo final.</p>
-        <p><strong>Projeto:</strong> ${escapeHTML(project.name)}</p>
-        <p>Quando chegar a hora, você poderá revisar o vídeo antes de autorizar a preparação da divulgação.</p>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="agent-form">
-      <h3>Preparação da divulgação</h3>
-      <p>O vídeo foi marcado como aprovado. Esta área será usada para preparar os materiais de publicação.</p>
-
-      <div class="agent-placeholder">
-        <p><strong>Projeto:</strong> ${escapeHTML(project.name)}</p>
-        <p>Serão preparados título, descrição, palavras-chave, hashtags, comentário fixado e sugestões de divulgação.</p>
-      </div>
-
-      <p class="agent-form-note">
-        A publicação no YouTube nunca será feita automaticamente. Você deverá revisar e autorizar qualquer ação de publicação.
-      </p>
-    </div>
-  `;
-}
-
-// ========================================
-// NAVEGAÇÃO DO SISTEMA
+// NAVEGACAO
 // ========================================
 
 const pageNames = {
-  dashboard: [
-    "Painel principal",
-    "Painel principal",
-    ""
-  ],
-  projects: [
-    "Meus projetos",
-    "Meus projetos",
-    "Aqui ficarão os projetos que você criar."
-  ],
-  agents: [
-    "Agentes de IA",
-    "Equipe de agentes de IA",
-    "Os 16 agentes do YouTube AI Studio."
-  ],
-  scripts: [
-    "Roteiros",
-    "Biblioteca de roteiros",
-    "Os roteiros criados para seus vídeos ficarão organizados aqui."
-  ],
-  media: [
-    "Imagens e narração",
-    "Imagens e narração",
-    "Aqui serão reunidos os materiais visuais e as narrações dos projetos."
-  ],
-  settings: [
-    "Configurações",
-    "Configurações do estúdio",
-    "As integrações com serviços de IA serão configuradas nas próximas etapas."
-  ]
+  dashboard: ["Painel principal", "Painel principal", ""],
+  projects: ["Meus projetos", "Meus projetos", "Aqui ficarão os projetos que você criar."],
+  agents: ["Agentes de IA", "Equipe de agentes de IA", "Os 16 agentes do YouTube AI Studio."],
+  scripts: ["Roteiros", "Biblioteca de roteiros", "Os roteiros criados ficarão organizados aqui."],
+  media: ["Imagens e narração", "Imagens e narração", "Materiais visuais e narrações dos projetos."],
+  settings: ["Configurações", "Configurações do estúdio", "Configurações e integrações do sistema."]
 };
 
 function openPage(page) {
@@ -776,7 +694,6 @@ function openPage(page) {
     .classList.toggle("hidden", page === "dashboard");
 
   document.getElementById("secondaryTitle").textContent = data[1];
-
   document.getElementById("secondaryDescription").textContent = data[2];
 
   const content = document.getElementById("secondaryContent");
@@ -805,9 +722,7 @@ function openPage(page) {
       <div>
         <div class="empty-art" style="margin:0 auto 12px">✳</div>
         <strong>Nenhum projeto criado</strong>
-        <p style="font-size:11px;margin:7px 0 0">
-          Crie seu primeiro projeto para começar.
-        </p>
+        <p style="font-size:11px;margin:7px 0 0">Crie seu primeiro projeto para começar.</p>
       </div>
     `;
 
@@ -817,7 +732,7 @@ function openPage(page) {
         <div class="empty-art" style="margin:0 auto 12px">✳</div>
         <strong>Área preparada para a próxima etapa</strong>
         <p style="font-size:11px;margin:7px 0 0">
-          Esta funcionalidade será construída e conectada depois.
+          Esta funcionalidade será construída posteriormente.
         </p>
       </div>
     `;
@@ -831,7 +746,7 @@ function openPage(page) {
 }
 
 // ========================================
-// BOTÕES DO MENU
+// BOTOES DO MENU
 // ========================================
 
 document.querySelectorAll(".nav-link[data-page]").forEach(button => {
@@ -858,12 +773,11 @@ document.getElementById("helpButton").addEventListener("click", () => {
 
 document.getElementById("noticeClose").addEventListener("click", () => {
   const notice = document.querySelector(".notice");
-
   if (notice) notice.remove();
 });
 
 // ========================================
-// INICIALIZAÇÃO
+// INICIALIZACAO
 // ========================================
 
 renderProjects();
